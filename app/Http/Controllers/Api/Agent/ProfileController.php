@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Agent;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AgentResource;
 use App\Models\Agent;
+use App\Rules\UniquePhone;
 use App\Services\ImageService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class ProfileController extends Controller
             'yearsExperience' => ['nullable', 'integer', 'min:0', 'max:80'],
             'dealsClosed' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'officeAddress' => ['nullable', 'string', 'max:500'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30', new UniquePhone($agent->user_id)],
             'avatar' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
         ]);
 

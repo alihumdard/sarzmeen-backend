@@ -6,6 +6,7 @@ namespace App\Http\Requests\Auth;
 
 use App\DTOs\RegisterData;
 use App\Enums\UserRole;
+use App\Rules\UniquePhone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -27,7 +28,7 @@ class RegisterRequest extends FormRequest
                 UserRole::Agent->value,
                 UserRole::Agency->value,
             ])],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'phone' => ['nullable', 'string', 'max:20', new UniquePhone()],
             'city' => ['nullable', 'string', 'max:100'],
             'agencyName' => ['required_if:role,agency', 'nullable', 'string', 'max:255'],
             'agencyType' => ['nullable', 'string', 'max:50'],
