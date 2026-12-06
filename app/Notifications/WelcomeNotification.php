@@ -23,7 +23,7 @@ class WelcomeNotification extends Notification implements ShouldQueue
         return (new MailMessage)
             ->subject('Welcome to Sarzameen!')
             ->greeting("Hello {$notifiable->name},")
-            ->line('Welcome to **Sarzameen.com** — Pakistan\'s trusted property marketplace.')
+            ->line('Welcome to **SarzameenX** — Pakistan\'s trusted property marketplace.')
             ->line('You can now browse properties, connect with agents, and list your own properties.')
             ->action('Explore Properties', url('/properties'))
             ->line('Thank you for joining us!');
