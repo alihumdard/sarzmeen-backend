@@ -51,6 +51,18 @@ class Agency extends Model
         return $this->hasMany(Agent::class);
     }
 
+    /**
+     * Listings the agency holds.
+     *
+     * The directory card shows how many are for sale and how many are
+     * to let; before this it printed a dash in both places, whether the
+     * agency had listings or not.
+     */
+    public function properties(): HasMany
+    {
+        return $this->hasMany(Property::class);
+    }
+
     public function locations(): HasMany
     {
         return $this->hasMany(AgencyLocation::class);

@@ -18,7 +18,15 @@ class PublicAgencyController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         $query = Agency::approved()
-            ->withCount('agents')
+            ->withCount([
+                'agents',
+                /* Only what a visitor can actually open, so the figure on
+                   the card matches the listings behind it. */
+                'properties as properties_for_sale_count' => fn ($q) => $q
+                    ->published()->where('purpose', 'sale'),
+                'properties as properties_for_rent_count' => fn ($q) => $q
+                    ->published()->where('purpose', 'rent'),
+            ])
             ->with(['locations', 'services', 'owner'])
             ->latest();
 
@@ -42,7 +50,15 @@ class PublicAgencyController extends Controller
     {
         $agency = Agency::approved()
             ->where('slug', $slug)
-            ->withCount('agents')
+            ->withCount([
+                'agents',
+                /* Only what a visitor can actually open, so the figure on
+                   the card matches the listings behind it. */
+                'properties as properties_for_sale_count' => fn ($q) => $q
+                    ->published()->where('purpose', 'sale'),
+                'properties as properties_for_rent_count' => fn ($q) => $q
+                    ->published()->where('purpose', 'rent'),
+            ])
             ->with(['locations', 'services', 'owner', 'agents' => fn ($q) => $q->approved()->with('user')])
             ->firstOrFail();
 

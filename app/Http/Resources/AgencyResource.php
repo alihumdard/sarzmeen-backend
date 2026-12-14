@@ -10,6 +10,21 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class AgencyResource extends JsonResource
 {
+    /** Null when the query did not count, so the card shows a dash. */
+    private function propertiesForSaleCount(): ?int
+    {
+        return isset($this->properties_for_sale_count)
+            ? (int) $this->properties_for_sale_count
+            : null;
+    }
+
+    private function propertiesForRentCount(): ?int
+    {
+        return isset($this->properties_for_rent_count)
+            ? (int) $this->properties_for_rent_count
+            : null;
+    }
+
     public function toArray(Request $request): array
     {
         $imageService = app(ImageService::class);
@@ -29,6 +44,8 @@ class AgencyResource extends JsonResource
             'website' => $this->when($this->website, $this->website),
             'verified' => $this->verified,
             'totalAgents' => $this->whenCounted('agents', $this->agents_count ?? 0),
+            'propertiesForSale' => $this->propertiesForSaleCount(),
+            'propertiesForRent' => $this->propertiesForRentCount(),
             'locations' => $this->whenLoaded('locations', fn () =>
                 $this->locations->pluck('name')->all()
             ),
