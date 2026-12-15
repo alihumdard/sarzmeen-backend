@@ -51,6 +51,7 @@ use App\Http\Controllers\Api\SocietyMapSubmissionController;
 use App\Http\Controllers\Api\VideoController as PublicVideoController;
 use App\Http\Controllers\Api\InquiryController;
 use App\Http\Controllers\Api\SearchController;
+use App\Http\Controllers\Api\SubscriberController;
 use App\Http\Controllers\Api\SitemapController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\TestimonialController;
@@ -69,6 +70,7 @@ use App\Http\Controllers\Api\Admin\VideoController as AdminVideoController;
 use App\Http\Controllers\Api\Admin\BlogCategoryController as AdminBlogCategoryController;
 use App\Http\Controllers\Api\Admin\BlogTagController as AdminBlogTagController;
 use App\Http\Controllers\Api\Admin\InquiryController as AdminInquiryController;
+use App\Http\Controllers\Api\Admin\SubscriberController as AdminSubscriberController;
 use App\Http\Controllers\Api\Admin\ServiceController as AdminServiceController;
 use App\Http\Controllers\Api\Admin\TestimonialController as AdminTestimonialController;
 use App\Http\Controllers\Api\Admin\FaqController as AdminFaqController;
@@ -147,6 +149,10 @@ Route::get('/sitemap.xml', SitemapController::class);
 
 // Public inquiry submission
 Route::post('/inquiries', [InquiryController::class, 'store'])
+    ->middleware('throttle:5,1');
+
+// Newsletter sign-up from the strip on the homepage and the blog
+Route::post('/subscribers', [SubscriberController::class, 'store'])
     ->middleware('throttle:5,1');
 
 // Guest routes
@@ -413,6 +419,12 @@ Route::middleware('auth:sanctum')->group(function () {
                 ->except('show');
             Route::apiResource('blog-tags', AdminBlogTagController::class)
                 ->except('show');
+        });
+
+        // Newsletter list
+        Route::middleware('permission:inquiries.view.any')->group(function () {
+            Route::get('/subscribers', [AdminSubscriberController::class, 'index']);
+            Route::delete('/subscribers/{subscriber}', [AdminSubscriberController::class, 'destroy']);
         });
 
         // Inquiry management
