@@ -5,7 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Subscriber;
+use App\Models\User;
+use App\Notifications\SubscriberJoinedNotification;
+use App\Notifications\SubscriberWelcomeNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -105,5 +110,77 @@ class SubscriberTest extends TestCase
 
         $this->assertSame(1, Subscriber::active()->count());
         $this->assertSame(2, Subscriber::count());
+    }
+
+    private function admin(): User
+    {
+        Role::findOrCreate('admin', 'web');
+
+        $admin = User::factory()->create();
+        $admin->assignRole('admin');
+
+        return $admin;
+    }
+
+    public function test_a_new_sign_up_mails_the_admin_and_the_reader(): void
+    {
+        Notification::fake();
+        $admin = $this->admin();
+
+        $this->postJson('/api/subscribers', [
+            'email' => 'reader@example.com',
+            'source' => 'footer',
+        ])->assertStatus(201);
+
+        Notification::assertSentTo($admin, SubscriberJoinedNotification::class);
+        Notification::assertSentOnDemand(SubscriberWelcomeNotification::class);
+    }
+
+    public function test_signing_up_again_mails_nobody(): void
+    {
+        $this->admin();
+        $this->postJson('/api/subscribers', ['email' => 'reader@example.com']);
+
+        /* Faked only now, so the first sign-up's mail is not counted. A
+           repeat submission changes nothing, and mailing anyway would let
+           anyone fill that inbox through the public form. */
+        Notification::fake();
+
+        $this->postJson('/api/subscribers', ['email' => 'reader@example.com'])
+            ->assertStatus(201);
+
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_returning_reader_is_mailed_again(): void
+    {
+        Notification::fake();
+        $admin = $this->admin();
+
+        Subscriber::create([
+            'email' => 'reader@example.com',
+            'unsubscribed_at' => now()->subMonth(),
+        ]);
+
+        $this->postJson('/api/subscribers', ['email' => 'reader@example.com'])
+            ->assertStatus(201);
+
+        Notification::assertSentTo($admin, SubscriberJoinedNotification::class);
+        Notification::assertSentOnDemand(SubscriberWelcomeNotification::class);
+    }
+
+    public function test_a_mail_failure_does_not_fail_the_sign_up(): void
+    {
+        $this->admin();
+
+        /* The address is already saved by the time mail is attempted, so a
+           broken mailer must not show the visitor an error for a sign-up
+           that worked. */
+        config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
+
+        $this->postJson('/api/subscribers', ['email' => 'reader@example.com'])
+            ->assertStatus(201);
+
+        $this->assertDatabaseHas('subscribers', ['email' => 'reader@example.com']);
     }
 }
