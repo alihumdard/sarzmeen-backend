@@ -14,6 +14,7 @@ class Campaign extends Model
         'body',
         'status',
         'recipients',
+        'single_sends',
         'sent_at',
         'created_by',
     ];
@@ -23,6 +24,7 @@ class Campaign extends Model
         return [
             'sent_at' => 'datetime',
             'recipients' => 'integer',
+            'single_sends' => 'integer',
         ];
     }
 

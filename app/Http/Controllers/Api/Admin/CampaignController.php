@@ -109,8 +109,11 @@ class CampaignController extends Controller
             ], 500);
         }
 
+        $campaign->increment('single_sends');
+
         return response()->json([
             'message' => 'Sent to '.$data['email'].'.',
+            'data' => $this->shape($campaign->fresh()),
         ]);
     }
 
@@ -159,6 +162,7 @@ class CampaignController extends Controller
             'body' => $c->body,
             'status' => $c->status,
             'recipients' => $c->recipients,
+            'singleSends' => $c->single_sends,
             'sentAt' => $c->sent_at?->format('d M Y, g:i A'),
             'author' => $c->author?->name,
             'createdAt' => $c->created_at?->format('d M Y'),
