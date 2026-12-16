@@ -73,7 +73,13 @@ class CampaignController extends Controller
         return response()->json(['message' => 'Draft deleted.']);
     }
 
-    /** Sends the campaign to one address, so it can be read before it goes out. */
+    /**
+     * Sends the campaign to a single address.
+     *
+     * Used both to check a newsletter before it goes out and to send one
+     * to a single person. Either way the subscriber list is untouched and
+     * the campaign stays a draft.
+     */
     public function test(Request $request, Campaign $campaign): JsonResponse
     {
         $data = $request->validate([
@@ -104,7 +110,7 @@ class CampaignController extends Controller
         }
 
         return response()->json([
-            'message' => 'Test sent to '.$data['email'].'.',
+            'message' => 'Sent to '.$data['email'].'.',
         ]);
     }
 
