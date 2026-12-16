@@ -70,6 +70,7 @@ use App\Http\Controllers\Api\Admin\VideoController as AdminVideoController;
 use App\Http\Controllers\Api\Admin\BlogCategoryController as AdminBlogCategoryController;
 use App\Http\Controllers\Api\Admin\BlogTagController as AdminBlogTagController;
 use App\Http\Controllers\Api\Admin\InquiryController as AdminInquiryController;
+use App\Http\Controllers\Api\Admin\CampaignController;
 use App\Http\Controllers\Api\Admin\SubscriberController as AdminSubscriberController;
 use App\Http\Controllers\Api\Admin\ServiceController as AdminServiceController;
 use App\Http\Controllers\Api\Admin\TestimonialController as AdminTestimonialController;
@@ -154,6 +155,10 @@ Route::post('/inquiries', [InquiryController::class, 'store'])
 // Newsletter sign-up from the strip on the homepage and the blog
 Route::post('/subscribers', [SubscriberController::class, 'store'])
     ->middleware('throttle:5,1');
+
+// From the link in a newsletter, so it carries no session.
+Route::post('/subscribers/unsubscribe', [SubscriberController::class, 'unsubscribe'])
+    ->middleware('throttle:10,1');
 
 // Guest routes
 // No 'guest' middleware: it redirects authenticated users to an HTML page,
@@ -425,6 +430,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::middleware('permission:inquiries.view.any')->group(function () {
             Route::get('/subscribers', [AdminSubscriberController::class, 'index']);
             Route::delete('/subscribers/{subscriber}', [AdminSubscriberController::class, 'destroy']);
+
+            Route::get('/campaigns', [CampaignController::class, 'index']);
+            Route::post('/campaigns', [CampaignController::class, 'store']);
+            Route::put('/campaigns/{campaign}', [CampaignController::class, 'update']);
+            Route::delete('/campaigns/{campaign}', [CampaignController::class, 'destroy']);
+            Route::post('/campaigns/{campaign}/test', [CampaignController::class, 'test'])
+                ->middleware('throttle:10,1');
+            Route::post('/campaigns/{campaign}/send', [CampaignController::class, 'send']);
         });
 
         // Inquiry management

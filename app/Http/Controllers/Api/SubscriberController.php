@@ -81,4 +81,30 @@ class SubscriberController extends Controller
             'message' => 'Thanks. You are on the list.',
         ], 201);
     }
+
+    /**
+     * Take an address off the list, from the link in a newsletter.
+     *
+     * The token identifies the subscriber, so knowing an address is not
+     * enough to remove somebody else. An unknown token reads as success:
+     * the person wanted off the list and, either way, they are not on it.
+     */
+    public function unsubscribe(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string', 'max:64'],
+        ]);
+
+        $subscriber = Subscriber::where('unsubscribe_token', $data['token'])->first();
+
+        if ($subscriber && $subscriber->isSubscribed()) {
+            $subscriber->update(['unsubscribed_at' => now()]);
+
+            Log::info('Subscriber unsubscribed', ['email' => $subscriber->email]);
+        }
+
+        return response()->json([
+            'message' => 'You have been removed from the list.',
+        ]);
+    }
 }
