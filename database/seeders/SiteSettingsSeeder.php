@@ -36,9 +36,12 @@ class SiteSettingsSeeder extends Seeder
                 'metaKeywords' => 'property pakistan, plots for sale, houses for rent, real estate',
                 'ogImage' => '',
                 'canonicalUrl' => 'https://sarzameen.com',
-                'googleAnalyticsId' => '',
                 'googleSiteVerification' => '',
-                'facebookPixelId' => '',
+                /* Whole snippets, pasted as the provider gives them.
+                   Bare ids only covered Analytics and the Pixel, and
+                   broke whenever a vendor changed its tag. */
+                'headerCode' => '',
+                'bodyCode' => '',
                 'robotsIndex' => true,
             ],
 
