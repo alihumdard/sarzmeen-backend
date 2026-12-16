@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\CampaignNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -146,6 +147,37 @@ class CampaignTest extends TestCase
         Notification::assertCount(2);
         $this->assertSame('sent', $campaign->fresh()->status);
         $this->assertSame(2, $campaign->fresh()->recipients);
+    }
+
+    /**
+     * The stand-in subscriber is never saved, and a queued notification
+     * reloads its models from the database by id. Faking the notification
+     * hid that: every real test send failed in the queue and no mail went
+     * out. This drives the mailer instead, so the serialisation is real.
+     */
+    public function test_a_test_send_actually_sends(): void
+    {
+        /* The array mailer really renders and delivers, so a notification
+           that cannot be built or serialised fails here. Mail::fake would
+           not: it does not see notification mail at all. */
+        config(['mail.default' => 'array']);
+
+        $campaign = Campaign::create([
+            'subject' => 'Hello',
+            'body' => 'Body',
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($this->admin())
+            ->postJson("/api/admin/campaigns/{$campaign->id}/test", [
+                'email' => 'tester@example.com',
+            ])
+            ->assertOk();
+
+        $sent = app('mailer')->getSymfonyTransport()->messages();
+
+        $this->assertCount(1, $sent);
+        $this->assertSame('Hello', $sent[0]->getOriginalMessage()->getSubject());
     }
 
     public function test_a_test_send_does_not_add_the_tester_to_the_list(): void

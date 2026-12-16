@@ -6,16 +6,19 @@ namespace App\Notifications;
 
 use App\Models\Campaign;
 use App\Models\Subscriber;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-/** One newsletter, to one subscriber. */
-class CampaignNotification extends Notification implements ShouldQueue
+/*
+ * One newsletter, to one subscriber.
+ *
+ * Deliberately not ShouldQueue. SendCampaign is already a queued job, so
+ * queueing each notification inside it only adds a hop; and a queued
+ * notification reloads its models from the database by id, which the
+ * stand-in subscriber used by a test send does not have.
+ */
+class CampaignNotification extends Notification
 {
-    use Queueable;
-
     public function __construct(
         private readonly Campaign $campaign,
         private readonly Subscriber $subscriber,

@@ -11,6 +11,7 @@ use App\Models\Subscriber;
 use App\Notifications\CampaignNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 class CampaignController extends Controller
@@ -86,8 +87,21 @@ class CampaignController extends Controller
             'unsubscribe_token' => 'test-'.str()->random(24),
         ]);
 
-        Notification::route('mail', $data['email'])
-            ->notify(new CampaignNotification($campaign, $stand_in));
+        /* Sent in the request, so a failure reaches the admin as an error
+           rather than disappearing into a failed job. */
+        try {
+            Notification::route('mail', $data['email'])
+                ->notify(new CampaignNotification($campaign, $stand_in));
+        } catch (\Throwable $e) {
+            Log::error('Campaign test send failed', [
+                'campaign_id' => $campaign->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'message' => 'Could not send the test. '.$e->getMessage(),
+            ], 500);
+        }
 
         return response()->json([
             'message' => 'Test sent to '.$data['email'].'.',
