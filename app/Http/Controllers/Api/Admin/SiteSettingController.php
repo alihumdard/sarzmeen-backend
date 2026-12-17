@@ -38,14 +38,21 @@ class SiteSettingController extends Controller
 
     public function update(Request $request, string $group): JsonResponse
     {
+        /*
+         * `present`, not `required`: an empty setting is a legitimate
+         * value, and most of them start that way. `required` rejected
+         * every save where any field was left blank, so clearing a
+         * field, or saving the form with one still empty, failed with
+         * "the settings.2.value field is required".
+         */
         $validated = $request->validate([
             'settings' => 'required|array',
             'settings.*.key' => 'required|string',
-            'settings.*.value' => 'required',
+            'settings.*.value' => 'present',
         ]);
 
         foreach ($validated['settings'] as $item) {
-            SiteSetting::setValue($group, $item['key'], $item['value']);
+            SiteSetting::setValue($group, $item['key'], self::clean($item['value']));
         }
 
         return response()->json([
@@ -57,14 +64,28 @@ class SiteSettingController extends Controller
     public function updateKey(Request $request, string $group, string $key): JsonResponse
     {
         $validated = $request->validate([
-            'value' => 'required',
+            'value' => 'present',
         ]);
 
-        SiteSetting::setValue($group, $key, $validated['value']);
+        SiteSetting::setValue($group, $key, self::clean($validated['value']));
 
         return response()->json([
             'message' => 'Setting updated successfully.',
             'data' => SiteSetting::getValue($group, $key),
         ]);
+    }
+
+    /**
+     * An empty field arrives as null, not "".
+     *
+     * Laravel's ConvertEmptyStringsToNull middleware rewrites every empty
+     * string in the request before validation sees it. Stored as null, a
+     * cleared setting then read back as null rather than empty, so the
+     * page could not tell "not set" from "set to nothing" and a cleared
+     * field looked unchanged.
+     */
+    private static function clean(mixed $value): mixed
+    {
+        return $value === null ? '' : $value;
     }
 }
